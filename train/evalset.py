@@ -34,3 +34,12 @@ def test():
     yield case('我换到另一层了，离地孔 1.67 毫米，是否合格？','1.67 mm 只是孔中心距。先确认两段线的参考面，再核对地孔的实际层对和连接。仅凭距离不足以判断回流是否连续。',make_board('CLK2_SYS','顶层',1.8,4.9,62.71,2,4,'同网某过孔距最近疑似地孔 1.67 mm（中心距）。'))
     yield case('针对一颗高阻输入，线特性阻抗 52 欧、输出等效电阻 21 欧，串阻初算？','点对点源端匹配初值约为 52−21=31 Ω。靠近驱动端放置后，再用实际接收波形核对过冲、边沿和时序余量。')
     yield case('工具没有报红，我能直接认定这条高速接口的信号完整性没问题吗？','不能。DRC 只能检查已设规则。还要核对实际回流路径、阻抗与时序，必要时用通道仿真或接收端测量验证信号完整性。')
+
+if __name__ == '__main__':
+    import json
+    from pathlib import Path
+    out = Path(__file__).resolve().parent / '.work'
+    out.mkdir(exist_ok=True)
+    for name, rows in [('valid', list(valid())), ('test', list(test()))]:
+        (out / (name + '.json')).write_text(json.dumps(rows, ensure_ascii=False), encoding='utf8')
+        print(name, len(rows))

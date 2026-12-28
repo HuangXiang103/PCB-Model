@@ -3,7 +3,7 @@ import {loadModel,WEIGHTS,PROFILE} from '../runtime/infer.mjs'
 import {explain,compose} from '../runtime/advice.mjs'
 import {summarize} from '../runtime/board.mjs'
 import {resolve} from 'node:path'
-import {writeFileSync,appendFileSync} from 'node:fs'
+import {writeFileSync,appendFileSync,mkdirSync} from 'node:fs'
 function trace(net,layer=1,len=642.3,width=6,n=4){
  return {key:'mock/'+net,pick:'l1',net,ids:['l1'],layers:n,layerNames:[[1,'top'],[2,'bot'],[15,'IN1'],[16,'IN2']],
  lines:[[net,layer,0,0,len,0,width,'l1'],[net,layer,len,0,len+190,190,width,'l2']],arcs:[],vias:[]}
@@ -43,6 +43,7 @@ const topics=[
 const [tag='model',label=tag]=process.argv.slice(2)
 const engine=await loadModel({path:tag==='model'?WEIGHTS:resolve('train/.work/'+tag+'.gguf')})
 const dest='train/.work/field-'+label+'.jsonl'
+mkdirSync('train/.work',{recursive:true})
 let i=0
 try{
  writeFileSync(dest,'')

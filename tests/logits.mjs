@@ -1,7 +1,7 @@
-import {fileURLToPath} from 'node:url'
+import {BASE} from './base.mjs'
 import {getLlama,LlamaLogLevel} from '../runtime/node_modules/node-llama-cpp/dist/index.js';
 const engine=await getLlama({gpu:'vulkan',build:'never',skipDownload:true,progressLogs:false,logLevel:LlamaLogLevel.error});
-const path=fileURLToPath(new URL('../../pcb-coach/走线课/resources/models/Qwen3-4B-Q4_K_M.gguf',import.meta.url))
+const path=BASE
 const model=await engine.loadModel({modelPath:path,gpuLayers:'auto'})
 const ctx=await model.createContext({sequences:1,contextSize:1024,batchSize:128,threads:4})
 for(const m of ['<|im_start|>user\n中国的首都是哪座城市？ /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n',

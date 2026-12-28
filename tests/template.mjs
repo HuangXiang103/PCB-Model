@@ -1,9 +1,9 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {prompt,PROFILE} from '../runtime/infer.mjs'
+import {readGgufFileInfo} from '../runtime/node_modules/node-llama-cpp/dist/index.js'
+import {prompt,PROFILE,WEIGHTS} from '../runtime/infer.mjs'
 const {Template}=createRequire(new URL('../runtime/package.json',import.meta.url))('@huggingface/jinja')
-const t=new Template(readFileSync(new URL('../train/.work/template.jinja',import.meta.url),'utf8'))
+const t=new Template((await readGgufFileInfo(WEIGHTS)).metadata.tokenizer.chat_template)
 const question="请简单介绍一下你自己。"
 const m={role:'user',content:question+' /no_think'}
 const response=t.render({messages:[m],add_generation_prompt:true})

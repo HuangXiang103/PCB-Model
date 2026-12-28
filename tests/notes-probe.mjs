@@ -2,11 +2,11 @@
 import {readFileSync,writeFileSync,appendFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {topic} from '../runtime/ground.mjs'
-import {PROFILE,loadModel} from '../runtime/infer.mjs'
-const [tag='mentor']=process.argv.slice(2)
+import {PROFILE,WEIGHTS,loadModel} from '../runtime/infer.mjs'
+const [tag='model',field=tag]=process.argv.slice(2)
 const ref=new Map(readFileSync('train/workshop.txt','utf8').trim().split(/\r?\n/).slice(1).map(l=>{const [id,note,point,a,b]=l.split('|');return [id,{note,point,a,b}]}))
-const rows=readFileSync('train/.work/field-ment.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))
-const engine=await loadModel({path:resolve('train/.work/'+tag+'.gguf')})
+const rows=readFileSync('train/.work/field-'+field+'.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))
+const engine=await loadModel({path:tag==='model'?WEIGHTS:resolve('train/.work/'+tag+'.gguf')})
 try{
  const out='train/.work/probe-'+tag+'.jsonl'
  writeFileSync(out,'')

@@ -1,3 +1,4 @@
+import {BASE} from './base.mjs'
 // The rules only check a few explicit requirements; they are not a certification of engineering correctness.
 import {readFileSync,appendFileSync,writeFileSync} from 'node:fs'
 import {loadModel,WEIGHTS} from '../runtime/infer.mjs'
@@ -24,7 +25,7 @@ const checks=[
 const [tag='model',label=tag]=process.argv.slice(2)
 const dir='train/.work/'
 const cases=JSON.parse(readFileSync(dir+'test.json','utf8'))
-const path=tag==='base'?resolve('../pcb-coach/走线课/resources/models/Qwen3-4B-Q4_K_M.gguf'):tag==='model'?WEIGHTS:resolve(dir+tag+'.gguf')
+const path=tag==='base'?BASE:tag==='model'?WEIGHTS:resolve(dir+tag+'.gguf')
 const expert=tag==='assisted'
 const out=dir+'blind-'+label+'.jsonl'
 const engine=await loadModel({path:expert?WEIGHTS:path})

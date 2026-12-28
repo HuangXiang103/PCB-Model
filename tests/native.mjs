@@ -1,7 +1,7 @@
 // Integration against a disposable copy of the editor's quick-start sample.
 // Run only when the EDA desktop client is installed. No pre-existing session is modified.
 import {execFileSync} from 'node:child_process'
-import {copyFileSync,constants,readFileSync,existsSync} from 'node:fs'
+import {copyFileSync,constants,readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {resolve,basename} from 'node:path'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -9,8 +9,8 @@ import {readSelection} from '../runtime/eda.mjs'
 import {summarize} from '../runtime/board.mjs'
 import {loadModel} from '../runtime/infer.mjs'
 import {explain,compose} from '../runtime/advice.mjs'
-const app='D:/lceda-pro/lceda-pro.exe'
-const source=resolve('../pcb-coach/work/QuickStart.eprj2')
+const app=process.env.LCEDA_EXE||'D:/lceda-pro/lceda-pro.exe'
+const source=resolve(process.env.PCB_SAMPLE||'../pcb-coach/work/QuickStart.eprj2')
 const original='83ff1fe75592f6f4c65d686fb03fe167444160911f021087b133d4bc3a585291'
 const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
 assert.equal(sha(source),original)
@@ -22,6 +22,7 @@ const cli=(...args)=>{
 const norm=x=>resolve(x).toLowerCase()
 const base='TraceBench'+String(Date.now()).slice(-8)
 const project=resolve('train/.work',base+'.eprj2').replaceAll('\\','/')
+mkdirSync('train/.work',{recursive:true})
 assert.ok(!existsSync(project))
 copyFileSync(source,project,constants.COPYFILE_EXCL)
 assert.equal(sha(project),original)

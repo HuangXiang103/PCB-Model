@@ -1,10 +1,11 @@
+import {BASE} from './base.mjs'
 import {prompt,WEIGHTS} from '../runtime/infer.mjs'
 import {getLlama,LlamaLogLevel} from '../runtime/node_modules/node-llama-cpp/dist/index.js'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {readFileSync} from 'node:fs'
 const [name='model',split='valid']=process.argv.slice(2)
-const path=name==='model'?WEIGHTS:name==='base'?resolve('../pcb-coach/走线课/resources/models/Qwen3-4B-Q4_K_M.gguf'):resolve('train/.work/'+name+'.gguf')
+const path=name==='model'?WEIGHTS:name==='base'?BASE:resolve('train/.work/'+name+'.gguf')
 const rows=JSON.parse(readFileSync('train/.work/tokens-'+split+'.json','utf8'))
 const e=await getLlama({gpu:'cuda',build:'never',skipDownload:true,progressLogs:false,logLevel:LlamaLogLevel.error})
 try{
