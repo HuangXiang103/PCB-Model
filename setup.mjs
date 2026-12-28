@@ -152,6 +152,7 @@ async function desktop(){
  if(!windows||process.arch!=='x64')throw Error('桌面版适用于 Windows x64。其他系统可以使用 --model-only。')
  await asset('node.exe',join(rt,'node.exe'))
  await packages()
+ await mkdir(join(rt,'.cuda-cache'),{recursive:true})
  if(!flags['no-cuda']&&(flags.cuda||existsSync(sys('nvidia-smi')))){
   try{await cuda()}catch(error){
    if(flags.cuda)throw error
@@ -159,6 +160,18 @@ async function desktop(){
   }
  }
  await asset('PCB-Model.exe',join(root,'启动PCB小模型.exe'))
+}
+async function checkDesktop(){
+ console.log('正在本机试运行，不会打开 EDA。首次初始化 CUDA 可能需要几分钟。')
+ const {loadModel}=await import('./runtime/infer.mjs')
+ const {buildInput}=await import('./runtime/advice.mjs')
+ const engine=await loadModel({cpu:flags['no-cuda']})
+ try{
+  const {row}=buildInput({q:'只看这段走线的线宽能判断阻抗吗？'})
+  const answer=await engine.answer(row,{limit:4,temperature:0})
+  if(!answer.tokens)throw Error('本地模型试运行未生成内容。')
+  console.log('本机试运行通过 · '+engine.device)
+ }finally{await engine.dispose()}
 }
 async function setup(){
  if(flags.cuda&&flags['no-cuda']||flags['runtime-only']&&flags['model-only'])throw Error('安装选项有冲突。')
@@ -171,6 +184,7 @@ async function setup(){
   await asset('PCB-Qwen3-4B-LoRA.safetensors',join(work,'focus','epoch-1.safetensors'))
   await asset('tokenizer.json',join(work,'tokenizer.json'))
  }
+ if(!flags['model-only']&&!flags['runtime-only'])await checkDesktop()
  if(flags['model-only'])console.log('模型已就绪。',join(root,'model',mf.file))
  else if(flags['runtime-only'])console.log('桌面运行库已就绪。')
  else console.log('已安装。双击“启动PCB小模型.exe”，在嘉立创EDA专业版选中走线后按 Ctrl + Alt + J。')
