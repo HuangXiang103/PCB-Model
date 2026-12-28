@@ -1,0 +1,191 @@
+{
+  "version": "v2.0.0",
+  "repo": "HuangXiang103/PCB-Model",
+  "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf",
+  "bytes": 3164724704,
+  "sha256": "8d3fb817fef75448a5f1444bc796860440e4a645dd67a41c9bbfbd3852ca8787",
+  "parts": [
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part001",
+      "bytes": 100663296,
+      "sha256": "5268e97f055d535971120a9e18f0445072e98dc7a17e9e60faab37efe726de82"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part002",
+      "bytes": 100663296,
+      "sha256": "680b82bc6877a88fff0cc6b2867323c55729e3e76517a78ed1b691a45eae359d"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part003",
+      "bytes": 100663296,
+      "sha256": "ecc6e4289193664d37f3ddc9a93120366a595c4c638e9271ec1c35e9f058da8d"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part004",
+      "bytes": 100663296,
+      "sha256": "63deec880a32236c0952c3816e8a023a078e2a8092a4d6aa400a0dfb1236e8dc"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part005",
+      "bytes": 100663296,
+      "sha256": "847c7435b77ccc69aae2edcfb5954a51323a59dce5911e9a0f1dba6bbcd9d26a"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part006",
+      "bytes": 100663296,
+      "sha256": "5b21736cf72f41cfe124a59d02afa72e0cf69dbd39d605ca4fa053e9708ea387"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part007",
+      "bytes": 100663296,
+      "sha256": "d131bfa436427d355883511f728473f05629a06ea6314e2cb20989ef4cc360af"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part008",
+      "bytes": 100663296,
+      "sha256": "ca6963be84bc7c48058a92f2e307708b4cd15178752dd23c3178d7f7c524334b"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part009",
+      "bytes": 100663296,
+      "sha256": "c0226c57dc27a8e20cdd80092671d49d8ad90bf4d28c95233364e6bbbc37bbca"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part010",
+      "bytes": 100663296,
+      "sha256": "244b44194bf8e9b20fec60d1daca80ff35fb8abb4db346d044bc49cec46502fe"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part011",
+      "bytes": 100663296,
+      "sha256": "741110e19a9e58de454f66ce4ef411576a5ecac758103f8bbed35196dcdc16e6"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part012",
+      "bytes": 100663296,
+      "sha256": "c901b8712570dc05316b29ff1b1893ee65c600cd1fe8c22a1fc9a8793eadb6fb"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part013",
+      "bytes": 100663296,
+      "sha256": "f502b4ed007ae82f8d8f0d1c5248b7308a5f6906aaf78a69872457bd8ace2a8b"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part014",
+      "bytes": 100663296,
+      "sha256": "21a8314d0c69f3740b6e77affd161420cb82174512bd6c2864ffb1c29ba6bbe9"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part015",
+      "bytes": 100663296,
+      "sha256": "2a7b93b3175da3963ae7cf9f8c857d707a1d2b89d7a5e51aa4ca70c0c9355191"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part016",
+      "bytes": 100663296,
+      "sha256": "4ffeccf4c74c01e4519223959f3befa45e8f32f0a4a383be8c225a54cc4ea19d"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part017",
+      "bytes": 100663296,
+      "sha256": "a44bbf409d08c603365460d87314232201ce17f741c674368d858b83813663d9"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part018",
+      "bytes": 100663296,
+      "sha256": "65033e4f22157a89c2079a13ae3ba14123c786fb7709a970a5af7e7f39038b09"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part019",
+      "bytes": 100663296,
+      "sha256": "e18fafb34970e8c71f8e968be62ab0ec05545cf7bc52277a695f92082e57b8ca"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part020",
+      "bytes": 100663296,
+      "sha256": "30640dadb67558af5e12979af4b8309fd85d64e8ff5b4c392b8199d6926020b6"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part021",
+      "bytes": 100663296,
+      "sha256": "57896330bc1b3eb26be8d1b4cbcb76ab528626e37dce55e0e31660dbda4f117f"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part022",
+      "bytes": 100663296,
+      "sha256": "e52ffcad4b9ff83a9504bae24242479b0b8230bcbbe10b1b0ea8294d9fe31035"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part023",
+      "bytes": 100663296,
+      "sha256": "e6a2b3f6123ea837304decaedb5367423212884d010189195844605c242727f8"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part024",
+      "bytes": 100663296,
+      "sha256": "50b71946a20739fee18f6484447368e7aa7717696340dc23b0b3a3fa426b180c"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part025",
+      "bytes": 100663296,
+      "sha256": "8438e458d588384d758fa46bca3aa419bfa6270d147f257e3dd10e0540229baf"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part026",
+      "bytes": 100663296,
+      "sha256": "a8e2c180b82343112815a19b77c1d8db26b0bd3858c059fa78b7f7fe0af53cf3"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part027",
+      "bytes": 100663296,
+      "sha256": "f25e8158c95678bcc477925c08d1d83d6dae53e2a240e899d7149a025d728ef7"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part028",
+      "bytes": 100663296,
+      "sha256": "e2b4b079b60d5dd781942aa5e14001be6055ff7625e5bb030da8cd4094a37476"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part029",
+      "bytes": 100663296,
+      "sha256": "a02afcea3228abfd7a209e5a9fa7f98fd205879e1857590553bf725cc5d8b678"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part030",
+      "bytes": 100663296,
+      "sha256": "4f448aefdcda66fea16aa1aec64c7a0ee38eaae6881650513ad95564f7d5ca59"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part031",
+      "bytes": 100663296,
+      "sha256": "b6ad3f9a47b6a094bae8ea0d8bd35143092af79e1f8d7ff95c09ade92e26ee87"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA-Q4KM.gguf.part032",
+      "bytes": 44162528,
+      "sha256": "6fc90dc7101496702c3da6254c47c8ddadbb9584860fd9c91cc45b52f868a416"
+    }
+  ],
+  "assets": [
+    {
+      "file": "PCB-Model.exe",
+      "bytes": 17920,
+      "sha256": "4f3e37cb3b01251569f3eb157ca0f9467394f61283474a1efddd2c27dfc30ed2"
+    },
+    {
+      "file": "PCB-Qwen3-4B-LoRA.safetensors",
+      "bytes": 47212264,
+      "sha256": "498dc70a10bc799aa5475a42bd2935e510d7e9cfc6042238dd0daead596fe847"
+    },
+    {
+      "file": "tokenizer.json",
+      "bytes": 11422654,
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    {
+      "file": "node.exe",
+      "bytes": 92534088,
+      "sha256": "9a4eb5f1c29c6a2e93852ead46b999e284a6a5ca8bab4d4e241d587d025a52de"
+    }
+  ]
+}
