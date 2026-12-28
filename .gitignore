@@ -1,4 +1,5 @@
 train/.work/
+.setup/
 train/.venv/
 train/base/
 __pycache__/
