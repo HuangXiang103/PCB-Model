@@ -20,3 +20,7 @@ runtime/node.exe
 *.npz
 runtime/cuda/
 runtime/.cuda-cache/
+runtime/coach/node_modules/
+runtime/coach/.local/
+runtime/coach/private/
+runtime/coach/.index/

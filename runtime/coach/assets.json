@@ -1,0 +1,15 @@
+{
+  "python": {
+    "file": "python312.nupkg",
+    "url": "https://api.nuget.org/v3-flatcontainer/python/3.12.10/python.3.12.10.nupkg",
+    "bytes": 14515433,
+    "sha256": "0eb85c2dfccccf1b17352de4c397f69194035b7d37149eacc16f1147d93de3b8"
+  },
+  "encoder": "BAAI/bge-small-zh-v1.5",
+  "revision": "7999e1d3359715c523056ef9478215996d62a620",
+  "weights": [
+    {"file":"model.safetensors","bytes":95827648,"sha256":"354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026"},
+    {"file":"tokenizer.json","bytes":439125,"sha256":"48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26"},
+    {"file":"config.json","bytes":776,"sha256":"3853a7979202c348751b753e36f579c41d8da7d36af617d3d907e1fc9b441f2a"}
+  ]
+}

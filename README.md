@@ -4,16 +4,29 @@
 
 适合已经会画普通双层板，想开始检查高速信号的人。你可以先拿一段时钟线练习回流路径，也可以选一根差分线，查伴线、比较铜长，再决定有没有必要补偿。
 
-**v2.0.0** 在 Qwen3-4B 上用中文高速 PCB 问答做了 LoRA 微调。桌面助手按提问读取当前 PCB，在本机计算长度和差值，再由模型结合读数解释原因、给出下一步建议。结果显示在 EDA 对话框里。助手不会自动改线、保存工程或替你签核。
+**v2.1.0 新增离线检索和出处。** 保留 v2.0.0 已微调的 Qwen3-4B。程序从当前 PCB 读取选区，在本机计算长度和差值，检索相关的工程资料，再由 Qwen 解释原因、给出复核步骤。回答可以追溯到内置主题或个人资料的具体行号。助手不会自动改线、保存工程或替你签核。
 
-[首次安装](#首次安装) · [第一次提问](#第一次提问) · [两组实操](#两组实操) · [读懂回答](#如何读懂回答) · [离线使用](#离线使用) · [故障排查](#故障排查) · [微调与验证](#微调与验证) · [下载页](https://github.com/HuangXiang103/PCB-Model/releases/tag/v2.0.0)
+[旧版升级](#旧版升级) · [首次安装](#首次安装) · [第一次提问](#第一次提问) · [两组实操](#两组实操) · [离线知识库](#离线知识库) · [MCP 接入](#mcp-接入) · [离线使用](#离线使用) · [故障排查](#故障排查) · [微调与验证](#微调与验证) · [发布页](https://github.com/HuangXiang103/PCB-Model/releases)
 
 | 你的情况 | 从这里开始 |
 | --- | --- |
-| 目录里已有 `启动PCB小模型.exe`、`runtime` 和完整的 `model` | 双击启动器，直接看[第一次提问](#第一次提问)。 |
+| 目录里已有旧版 `启动PCB小模型.exe`、`runtime` 和完整的 `model` | 先看[旧版升级](#旧版升级)。无需再次下载 Qwen。 |
 | 第一次在 Windows 电脑上使用 | 克隆项目，双击 `setup.cmd`。安装程序会自动取回模型、启动器和运行库。 |
 | 暂时不想打开 EDA | 完整安装后，从[命令行](#命令行问答)问一个布线问题。 |
 | 只想在自己的推理软件里用这个模型 | 进入[只下载模型](#只下载模型)。独立 GGUF 无法读取 EDA 选区。 |
+
+## 旧版升级
+
+先在托盘里退出助手。在原来克隆的项目目录中打开 PowerShell。以下命令适合跟踪 `main` 分支的安装，第一行只允许快进更新。
+
+```powershell
+git pull --ff-only
+.\setup.cmd --coach-only
+```
+
+如果当时用 `--branch v2.0.0` 固定在旧标签，先在干净的工作区运行 `git remote set-branches --add origin main`、`git fetch origin` 和 `git switch main`，然后再执行上面的升级命令。已有本地修改时请先保存好修改。
+
+看到“离线检索组件已就绪”后，双击原启动器。试问“差分线短了一点就得补蛇形吗？”回答下方应出现“检索参考”和对应的差分主题。也可以按[命令行问答](#命令行问答)直接查看处理过程。
 
 ## 首次安装
 
@@ -21,8 +34,8 @@
 
 - 桌面版面向 **Windows 10 / 11 x64**。下面的安装方式使用 Git、Windows PowerShell、`curl.exe` 和 `tar.exe`。日常问答无需自行安装 Python、Node.js 或申请云端 API 密钥。
 - 联动需要嘉立创EDA专业版**桌面客户端**，已在 4.1.128 版验证。浏览器编辑页无法使用这个托盘快捷键。
-- 建议在可写的本地目录预留 **10 GB** 空间。合并模型约 3.16 GB，安装时分片和完整文件会暂时同时存在，还要安装运行库。
-- 首次联网安装会从 GitHub 和 npm 下载文件。选择 CUDA 时还会从 NVIDIA 在 PyPI 发布的软件包提取运行库。已在 RTX 4070 Laptop 8 GB 上测试，也支持 CPU 推理。
+- 建议在可写的本地目录预留 **12 GB** 空间。合并模型约 3.16 GB，安装时分片和完整文件会暂时同时存在，还要安装运行库。
+- 首次联网安装会访问 GitHub、npm、NuGet、PyPI 和 Hugging Face。检索组件包含独立 Python、CPU 版 PyTorch 和约 96 MB 的 BGE 中文编码器。选择 CUDA 时还会获取 NVIDIA 运行库。已在 RTX 4070 Laptop 8 GB 上测试，也支持 CPU 推理。
 
 ### 安装桌面版
 
@@ -34,7 +47,7 @@ Set-Location .\PCB-Model
 .\setup.cmd
 ```
 
-已克隆项目的用户在资源管理器中双击根目录的 `setup.cmd` 即可。**不要逐个下载发布页上的 36 个文件。** 其中 32 个是模型分片，安装程序会逐片检查 SHA-256、按序合并，再校验整份模型。校验成功后，它会清理安装缓存里的分片。
+已克隆项目的用户在资源管理器中双击根目录的 `setup.cmd` 即可。**无需逐个下载[模型发布页](https://github.com/HuangXiang103/PCB-Model/releases/tag/v2.0.0)上的 36 个文件。** 其中 32 个是模型分片，安装程序会逐片检查 SHA-256、按序合并，再校验整份模型。校验成功后，它会清理安装缓存里的分片。
 
 首次初始化 CUDA 可能需要几分钟。看到“本机试运行通过”和“已安装”就可以关闭安装窗口。运行时请保留下列目录关系。
 
@@ -46,6 +59,10 @@ PCB-Model/
 └── runtime/
     ├── node.exe
     ├── node_modules/
+    ├── coach/
+    │   ├── .local/       独立 Python、PyTorch 和检索模型
+    │   ├── node_modules/ 工作流和 MCP 依赖
+    │   └── private/      可选的个人资料，自行创建
     └── 其他脚本、工程提示和运行库
 ```
 
@@ -57,6 +74,8 @@ PCB-Model/
 | PowerShell 命令 | 会做什么 |
 | --- | --- |
 | `.\setup.cmd` | 安装桌面问答。检测到 NVIDIA 驱动工具时尝试获取 CUDA 运行库。 |
+| `.\setup.cmd --coach-only` | 给已有桌面版安装或复查离线检索组件。 |
+| `.\setup.cmd --basic` | 安装基础问答，跳过新增的检索依赖。已经安装的检索组件不会因此卸载。 |
 | `.\setup.cmd --cuda` | 显式请求 CUDA 组件。下载或校验失败时会停止，便于排查。 |
 | `.\setup.cmd --no-cuda` | 跳过额外的 CUDA 组件，用 CPU 完成安装试运行。此选项不锁定之后的推理设备。 |
 | `.\setup.cmd --model-only` | 引导本地 Node.js 并还原 GGUF，跳过桌面助手和推理依赖。 |
@@ -166,6 +185,77 @@ QA_USB_DP · 顶层 · 1 段
 
 </details>
 
+## 离线知识库
+
+默认安装完成后，桌面和命令行都会启用检索增强生成（RAG）。Qwen 仍然负责回答。检索器在 CPU 上运行，不与 Qwen 争用显存。托盘启动时只预热内置的 34 个主题。第一次启动或空闲卸载之后，模型和索引需要几秒钟重新加载。
+
+### 查询自己的笔记
+
+1. 在项目下创建 `runtime/coach/private/`。把可信、可在本机使用的 UTF-8 编码 `.md` 或 `.txt` 放进这一层目录。例如新建 `联调记录.md`，内容如下。
+2. 在 EDA 提问框或命令行输入“@资料 星桥甲版第一次测量应先确认哪个开关？”引用应能定位到 `联调记录.md L3`。以下开关和板名均为虚构的检索示例。
+3. 把“青竹”改为“赤松”，保存后再问。下一次检索会重算变动的段落。移走文件后，带 `@资料` 的提问若没有足够相关的个人资料，会提示缺少依据。
+
+```text
+# 星桥甲版联调记录
+
+星桥甲版第一次测量应先确认青竹开关已经断开，然后接入示波器探头。
+```
+
+普通提问会同时查内置知识和个人资料。`@资料` 把检索限定在个人资料，建议带上板名、修订号和术语。资料里写的标称值不能直接当作板上实测值。每个引用表示生成时提供过该段参考，不保证回答中的每句话都正确。
+
+- 当前支持最多 32 个个人文件，单文件不超过 64 KiB，内置和个人资料合计最多 384 段。按标题、空行和句子切分，保留原文行号。超出限制的文件会跳过。
+- 不递归读取子目录，不跟随文件链接，不下载网页。PDF、扫描件和图片需要先自行整理为文字。会过滤部分角色标记和明显的提示指令，请只放可信文本。
+- 资料目录已由 `.gitignore` 排除。索引只保存在内存中。若用资源管理器复制整个安装目录，个人资料也会随之复制，请先确认接收者有权查看。
+- 用 `--search` 查看候选段落、跳过的文件数和排序分数。分数用于排序，不能解释成正确率。`--no-private` 可临时让命令行只使用内置资料。
+
+### 一次问答经过什么步骤
+
+| 环节 | 实现 | 你能核对什么 |
+| --- | --- | --- |
+| 读取与计算 | [嘉立创接口](runtime/eda.mjs)和[本机计算器](runtime/calculations.mjs) | 工程、选区、几何尺寸。纯换算和条件齐全的简单延迟题走计算分支。 |
+| 向量检索 | [PyTorch 编码器](runtime/coach/encoder.py)和[混合排序](runtime/coach/search.mjs) | 本地 BGE 生成归一化的 512 维中文向量，用余弦相似度与 BM25 关键词分数排序。 |
+| 证据筛选 | [LangChain 检索器](runtime/coach/retrieval.mjs) | 通过 MCP 取回候选文档。按相关性和板上主题筛选，最多采用一段内置资料和一段个人资料。 |
+| 生成与复核 | [LangGraph 状态图](runtime/coach/workflow.mjs)和[回答检查](runtime/advice.mjs) | 根据问题选择计算、检索、澄清或生成。数值或选区检查失败时最多重试一次，再失败就提示人工复核。 |
+| 显示 | [托盘问答服务](runtime/service.mjs) | 显示前重读走线。若板子或选区发生变化，放弃旧结果，避免把旧建议显示在新选区。 |
+
+这里的 LangChain 和 LangGraph 使用 JavaScript 版本。图中的分支由程序控制，生成文本无权在 EDA 中执行代码。PyTorch 负责检索模型的前向计算，Qwen 继续使用原有的 CuPy 微调权重和 llama.cpp 推理。
+
+### 检索效果
+
+运行 `.\runtime\node.exe tests/retrieval.mjs` 即可复查[检索题](tests/retrieval.mjs)，无需加载 Qwen。每题人工指定一个目标主题，统计其在候选资料中的位置。
+
+| 问题组 | 命中位置 | 仅 BM25 | 仅 BGE | 混合检索 |
+| --- | --- | ---: | ---: | ---: |
+| 参与词表调整的 34 个开发问题 | 第一位 | 30 | 26 | 34 |
+| 同上 | 前三位 | 34 | 34 | 34 |
+| 调整后另写的 16 个问法 | 第一位 | 9 | 11 | 9 |
+| 同上 | 前三位 | 10 | 14 | 14 |
+
+第二组中，混合检索在 16 题里有 9 题排第一、14 题进入前三，单独使用 BGE 有 11 题排第一。分支信号和换层回流仍可能被其他主题挤出前三。实际问答会从最多 6 个候选中按选区与问题筛选。数据只反映这两组小样本的检索排序，与下文的问答回归题分开统计。
+
+## MCP 接入
+
+桌面助手用官方 MCP SDK 在同一进程内连接检索工具。要接入支持标准输入输出的 MCP 客户端，可以另行启动同一套工具。把下面配置的两个绝对路径改为实际安装位置。不同客户端的外层配置字段可能不同。
+
+```json
+{
+  "mcpServers": {
+    "pcb-local": {
+      "command": "D:/PCB-Model/runtime/node.exe",
+      "args": ["D:/PCB-Model/runtime/coach/mcp.mjs"]
+    }
+  }
+}
+```
+
+| 工具 | 默认状态 | 示例输入 |
+| --- | --- | --- |
+| `pcb_search` | 仅检索内置资料。将 `--allow-private` 加入 `args` 后也会返回个人资料原文。 | `{"query":"差分对要不要补蛇形","limit":3}` |
+| `pcb_calculate` | 开启。单位或条件不足时不推断缺失参数。 | `{"question":"25 mil 换成 mm"}` |
+| `pcb_selection` | 默认关闭。显式加入 `--allow-eda` 后，只读唯一可见的嘉立创工程窗口的选中走线。 | `{}` |
+
+服务使用 stdio，不需要 API 密钥或网络端口。外部 MCP 客户端可以看到工具返回的内容。若要求全程离线，请确认客户端与它使用的模型也运行在本机，再决定是否开启个人资料或选区权限。
+
 ## 离线使用
 
 **装好以后**，直接双击启动器。模型文件、运行库和工程提示都在本机。助手按需读取选区，不持续监视板子。推理服务通过本机进程的标准输入输出与托盘通信，无需配置网络端口。
@@ -187,6 +277,10 @@ QA_USB_DP · 顶层 · 1 段
 | 需求 | 命令 |
 | --- | --- |
 | 进入连续文字问答 | `.\runtime\node.exe .\runtime\ask.mjs` |
+| 只查资料，列出前五个候选段落，不加载 Qwen | `.\runtime\node.exe .\runtime\ask.mjs --search "差分对的偏斜"` |
+| 强制使用增强版并显示工作流、模型调用次数和检索统计 | `.\runtime\node.exe .\runtime\ask.mjs --rag --trace "时钟频率不高就没有反射吗？"` |
+| 只查个人笔记 | `.\runtime\node.exe .\runtime\ask.mjs --rag "@资料 星桥甲版第一次测量应先确认哪个开关？"` |
+| 临时使用原来的基础问答 | `.\runtime\node.exe .\runtime\ask.mjs --basic "差分线如何匹配？"` |
 | 不加载 GPU，单独测试 CPU | `.\runtime\node.exe .\runtime\ask.mjs --cpu "只看线宽能确定阻抗吗？"` |
 | 读取一个已打开的 EDA 窗口中的选线 | `.\runtime\node.exe .\runtime\ask.mjs --selected "这段线最值得先查什么？"` |
 
@@ -209,6 +303,9 @@ node setup.mjs --model-only
 | 遇到的情况 | 先做什么 |
 | --- | --- |
 | 安装中断或网络超时 | 在原目录重跑 `.\setup.cmd`。已经下载完整且校验通过的分片会被复用。只下载了一部分的单个分片需要重新获取。 |
+| 新组件未就绪 | 退出托盘后运行 `.\setup.cmd --coach-only`。用 `.\runtime\node.exe runtime/coach/check.mjs` 单独检查检索和计算。检索器不可用时，默认模式会提示改用基础问答。 |
+| 需要临时关闭桌面检索 | 退出托盘，在 PowerShell 中运行 `$env:PCB_MODE = 'basic'`，再从同一终端运行 `.\启动PCB小模型.exe`。要恢复自动选择，改为 `'auto'` 后重启。 |
+| 检索库没有显示个人资料 | 先检查编码、路径、行长和文件大小，再用 `--search` 直接搜板名。个人笔记正文至少四个字符，标题行用于分段。 |
 | 提示“已有文件与当前版本不符” | 记下提示里的文件路径，把该文件移到项目外备份，再重跑安装。不要混用两个版本的分片。 |
 | 双击启动器后没有主窗口 | 程序在托盘运行。展开任务栏的隐藏图标，右键点击绿色图标查看状态。 |
 | 快捷键无反应 | 点击 PCB 编辑区使 EDA 回到前台。若快捷键冲突，选好走线后双击绿色托盘图标，或右键选“询问选中走线”。 |
@@ -267,22 +364,27 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\model\PCB-Qwen3-4B-LoRA-Q4KM.gguf
 <details>
 <summary><strong>运行检查与复现对照</strong></summary>
 
-在完整安装目录里运行以下命令。前两条使用模拟选区和发布模型的内嵌模板，后两条检查离线问答、进程启动、清空和退出。它们都不会打开你的 EDA 工程。
+在完整安装目录里运行以下命令。它们检查选区处理、聊天模板、MCP、知识库更新、真实模型问答和进程启停，不会打开你的 EDA 工程。
 
 ```powershell
 .\runtime\node.exe --test tests/unit.mjs tests/bridge.mjs
 .\runtime\node.exe tests/template.mjs
-.\runtime\node.exe tests/offline.mjs
+.\runtime\node.exe --test tests/coach.mjs
+.\runtime\node.exe tests/knowledge.mjs
+.\runtime\node.exe tests/offline.mjs --rag
 .\runtime\node.exe tests/service.mjs
 ```
 
-本版通过 45 项单元和接口测试。离线测试在测试进程内拦截常见的 Node.js 网络入口，检查过程中记录到 0 次联网尝试。该结果只覆盖被测推理程序，不涵盖 EDA、操作系统或任意第三方客户端。
+本版通过原有 45 项单元和接口测试，以及 11 项检索和工作流测试。另用一条临时联调记录测试真实 Qwen。将开关名从“青竹”改为“赤松”后，模型跟随记录更新答案，删除文件后提示缺少依据。这个例子验证了资料更新流程，不能用于估计一般性问答准确率。
 
-如果已经安装 Python，可以运行下列两条命令复查桌面版的预设要点。第一条根据[固定题集](train/evalset.py)生成本地输入，第二条使用模型、工程提示和本机核算。
+离线测试在测试进程内拦截常见的 Node.js 网络入口，并检查 Python 编码器的 socket 审计计数。问答期间两个进程均记录到 0 次联网尝试。该结果仅覆盖被测代码路径，不涵盖 EDA、操作系统或第三方客户端。添加 `--cpu` 可以复查 CPU 模式。
+
+下面的命令用[固定题集](train/evalset.py)比较基础版和检索版的回答。检索版关闭个人资料，评分前移除出处，避免来源标题中的关键词被误计为答对。
 
 ```powershell
-python train/evalset.py
+.\runtime\coach\.local\python\python.exe -X utf8 train/evalset.py
 .\runtime\node.exe tests/heldout.mjs assisted
+.\runtime\node.exe tests/heldout.mjs rag
 ```
 
 完成下方的训练环境准备后，可用相同的测试题对照基座与发布模型。
@@ -331,6 +433,9 @@ python -m venv train/.venv
 | 快捷键、托盘、会话管理 | [Hotkey.cs](runtime/Hotkey.cs) · [service.mjs](runtime/service.mjs) |
 | 嘉立创选区、图元读取和几何计算 | [eda.mjs](runtime/eda.mjs) · [board.mjs](runtime/board.mjs) · [traces.ts](runtime/traces.ts) |
 | 数值核算、推理和回答复核 | [calculations.mjs](runtime/calculations.mjs) · [infer.mjs](runtime/infer.mjs) · [advice.mjs](runtime/advice.mjs) |
+| 检索、流程和本地工具 | [encoder.py](runtime/coach/encoder.py) · [retrieval.mjs](runtime/coach/retrieval.mjs) · [workflow.mjs](runtime/coach/workflow.mjs) · [tools.mjs](runtime/coach/tools.mjs) |
 | 训练样本、低秩训练和导出 | [cases.py](train/cases.py) · [fit.py](train/fit.py) · [reproduce.py](train/reproduce.py) · [export_model.py](train/export_model.py) |
 
 模型基于 Qwen3，修改了权重、量化方式和聊天模板。随项目提供 [Qwen3 的 Apache 2.0 许可](model/LICENSE-Qwen3)和 [Node.js 许可](runtime/LICENSE-node)。其他依赖按各自许可证使用。
+
+检索器使用 [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5)。安装时按[固定修订与哈希](runtime/coach/assets.json)从原始来源取回模型和 Python，依赖见 [npm 锁文件](runtime/coach/package-lock.json)和 [Python 依赖锁](runtime/coach/requirements.lock)。

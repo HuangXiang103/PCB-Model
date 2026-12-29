@@ -14,6 +14,9 @@ const fast=/电平翻转|跳变|边沿|上升沿|下降沿|降速|重复率|几(
 const electrical=/电气长[度短]|电长(?:度|和|与|是)|电气上.{0,4}[长短]|物理长度.{0,6}电长/
 const pinQuestion=/驱动方向|引脚功能|管脚|芯片型号|同网焊盘|哪些器件|哪个器件|连(?:着|接)?哪|谁连到谁|走到谁|谁(?:在)?驱动|发到哪|位号|原理图.{0,8}(?:引脚|的脚|管脚)|哪(?:颗|个|只).{0,3}(?:芯片|脚)|发送端和接收端|[哪几]些?(?:器件|元件|焊盘)|引脚号|[接连].{0,4}(?:引脚|焊盘|器件|元件)/
 const has=(id,q)=>patterns[id]?.test(q)
+export function requiresNote(q=''){
+ return /^@资料(?:\s|$)/u.test(q.trim())||/(?:根据|按(?:照)?|参照|查阅|查一下|依据).{0,25}(?:联调记录|测试记录|实验记录|个人笔记|本地资料|项目笔记|我的笔记|本地笔记|私有资料|\.md\b|\.txt\b)/i.test(q)
+}
 function netTopic(net){
  if(/^(?:[+-]?\d+V|VCC|VDD|VBUS|VBAT|POWER|PWR|VIN|VCORE|VDDA|AVDD)/i.test(net))return 'current'
  if(/DDR|DRAM|DQS/i.test(net))return 'ddr'
@@ -66,9 +69,9 @@ function resolve(q,board,net){
  if(/一步一步|怎么入门|从哪.{0,3}看起|先学|带我学|新手|刚接触|刚开始|第一块|第一次|动手|练哪个/.test(q)&&!/叠层|层板|升级到|频率|阻抗|回流|过孔|串阻|差分|时序|速度/.test(q))return 'learn'
  if(/投影相交/.test(board)&&/穿过|穿越|横穿|交叉|跨过|切断|那根线|那条线|另一面|对面|哪个交点|交点在哪/.test(q)&&!/换层|打孔|过孔/.test(q))return 'cross'
  if(/回流.{0,5}(?:集中|去哪|哪里)|铺了地|地.{0,5}连通.{0,10}干扰|参考层.{0,6}(?:沟|缝|缺口)/.test(q))return 'return'
+ if(/(?:邻线|旁边|相邻|隔壁|另一根|另一条).{0,30}(?:尖刺|毛刺|误触发|跳动|串扰|串音|干扰)/.test(q)||rule('xtalk'))return 'xtalk'
  if(fast.test(q)||rule('speed'))return 'speed'
  if(rule('emi')||/外接线缆|排线辐射/.test(q))return 'emi'
- if(rule('xtalk'))return 'xtalk'
  if(/(?:重叠|异层|相交|交点|静态|复位线|异网|短路|断地|不闪|不切换|不翻转|割地|对面那根|对面的线)/.test(q)||/投影相交/.test(board)&&/对面|交叉|底面|另一面|影响/.test(q))return 'cross'
  if(/地孔|地过孔|缝合|翻面|换层|信号孔|过孔(?:两侧|距离)|参考面过渡|内层.{0,15}地.{0,12}地|两个地|两块地|两片地|穿层|打孔|到底层|到底面|孔距|GND\s*孔|过孔.{0,4}地|过孔边上/i.test(q)&&!/回流绕|缺口|叠层表/.test(q))return 'via'
  if(rule('timing')||/时序|有效窗口|采样沿/.test(q))return 'timing'
@@ -118,10 +121,10 @@ export function topic({q='',board='',history=[]}){
 }
 export function anchor(row){return facts[row.subject||topic(row)]||''}
 export function reference(row){return references[row.subject||topic(row)]||[]}
-export function withAnchor(row){
- const subject=topic(row)
+export function withAnchor(row,passage){
+ const subject=passage?.id||topic(row)
  const item={...row,subject}
- const guide=reference(item).join('')||anchor(item)
+ const guide=passage?.text||reference(item).join('')||anchor(item)
  if(guide)item.system+='\n核对依据\n'+guide
  return item
 }

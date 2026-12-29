@@ -2,7 +2,7 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {createReadStream,existsSync} from 'node:fs'
-import {copyFile,link,lstat,mkdir,mkdtemp,open,readFile,realpath,rename,rm,unlink} from 'node:fs/promises'
+import {copyFile,link,lstat,mkdir,mkdtemp,open,readFile,readdir,realpath,rename,rm,unlink} from 'node:fs/promises'
 import {join,resolve,basename,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
@@ -11,7 +11,8 @@ import assert from 'node:assert/strict'
 const root=fileURLToPath(new URL('.',import.meta.url))
 const {values:flags}=parseArgs({options:{
  'model-only':{type:'boolean'},'training':{type:'boolean'},'no-cuda':{type:'boolean'},
- 'cuda':{type:'boolean'},'assets':{type:'string'},'runtime-only':{type:'boolean'}
+ 'cuda':{type:'boolean'},'assets':{type:'string'},'runtime-only':{type:'boolean'},
+ 'coach-only':{type:'boolean'},'basic':{type:'boolean'}
 }})
 const cache=join(root,'.setup'),rt=join(root,'runtime')
 const mf=JSON.parse(await readFile(join(root,'model','release-manifest.json'),'utf8'))
@@ -92,9 +93,9 @@ async function stage(callback){
   if(actual===dir&&dirname(actual)===parent&&/^work-[a-z0-9]{6}$/i.test(basename(actual)))await rm(actual,{recursive:true,force:true})
  }
 }
-async function packages(){
- const modules=join(rt,'node_modules')
- const deps=JSON.parse(await readFile(join(rt,'package.json'),'utf8')).dependencies
+async function packages(folder=rt){
+ const modules=join(folder,'node_modules')
+ const deps=JSON.parse(await readFile(join(folder,'package.json'),'utf8')).dependencies
  async function check(path){
   for(const [name,version] of Object.entries(deps)){
    const pkg=JSON.parse(await readFile(join(path,name,'package.json'),'utf8'))
@@ -108,14 +109,60 @@ async function packages(){
  await get(npm,archive)
  await stage(async dir=>{
   run(sys('tar'),['-xf',archive,'-C',dir])
-  for(const f of ['package.json','package-lock.json'])await copyFile(join(rt,f),join(dir,f),1)
+  for(const f of ['package.json','package-lock.json'])await copyFile(join(folder,f),join(dir,f),1)
   run(join(rt,'node.exe'),[join(dir,'package','bin','npm-cli.js'),'ci','--ignore-scripts','--no-audit','--no-fund','--fetch-retries=4','--prefer-offline'],dir)
   const fresh=join(dir,'node_modules')
   await check(fresh)
   if(await realpath(fresh)!==fresh||existsSync(modules))throw Error('安装目录已变动，请重试。')
   await rename(fresh,modules)
  })
- await unlink(archive)
+ // Reuse the pinned npm client for the separate coach dependency tree.
+}
+async function coach(){
+ if(!windows||process.arch!=='x64')throw Error('离线检索运行库面向 Windows x64。')
+ const folder=join(rt,'coach'),local=join(folder,'.local')
+ const inputs=join(cache,'inputs'),wheels=join(cache,'wheels')
+ const spec=JSON.parse(await readFile(join(folder,'assets.json'),'utf8'))
+ const lock=join(folder,'requirements.lock')
+ const revision=await hash(lock)
+ await packages(folder)
+ await mkdir(local,{recursive:true})
+ if(await realpath(local)!==local)throw Error('检索运行库路径异常。')
+ const python=join(local,'python')
+ if(!existsSync(python)){
+  console.log('准备独立 Python 和 CPU 版 PyTorch，不修改系统 Python。')
+  const archive=join(inputs,spec.python.file)
+  await get(spec.python,archive)
+  await stage(async dir=>{
+   run(sys('tar'),['-xf',archive,'-C',dir,'tools'])
+   const tools=join(dir,'tools'),exe=join(tools,'python.exe')
+   const pip=['-I','-B','-m','pip','--isolated','--disable-pip-version-check']
+   const locked=['--only-binary=:all:','--require-hashes','-r',lock,'--progress-bar','off']
+   const call=args=>execFileSync(exe,[...pip,...args],{cwd:dir,windowsHide:true,stdio:'inherit',
+    env:{...process.env,PIP_CONFIG_FILE:'nul',TMP:dir,TEMP:dir}})
+   await mkdir(wheels,{recursive:true})
+   const missing=new Set(Array.from((await readFile(lock,'utf8')).matchAll(/--hash=sha256:([a-f0-9]{64})/g),m=>m[1]))
+   for(const w of await readdir(wheels))if(w.endsWith('.whl'))missing.delete(await hash(join(wheels,w)))
+   if(missing.size)call(['download','--no-deps','--timeout','120','--retries','4','--index-url','https://pypi.org/simple',
+    '--no-cache-dir','--dest',wheels,...locked])
+   call(['install','--no-warn-script-location','--no-compile','--no-index','--no-cache-dir','--find-links',wheels,...locked])
+   call(['check'])
+   await copyFile(lock,join(tools,'requirements.lock'),1)
+   await rename(tools,python)
+  })
+ }
+ if(await hash(join(python,'requirements.lock'))!==revision)throw Error('检索运行库版本不符，请移走 runtime/coach/.local/python 后重试。')
+ const origin='https://huggingface.co/'+spec.encoder+'/resolve/'+spec.revision+'/'
+ for(const entry of spec.weights){
+  const target=join(local,'bge',entry.file)
+  if(await complete(target,entry))continue
+  const source=join(inputs,entry.file)
+  await get({...entry,url:origin+entry.file},source)
+  await mkdir(dirname(target),{recursive:true})
+  await publish(source,target)
+ }
+ console.log('本机测试中文检索和工作流。')
+ run(join(rt,'node.exe'),[join(folder,'check.mjs')])
 }
 const wheels=[
  {file:'nvidia_cuda_runtime_cu12-12.9.79-py3-none-win_amd64.whl',url:'https://files.pythonhosted.org/packages/59/df/e7c3a360be4f7b93cee39271b792669baeb3846c58a4df6dfcf187a7ffab/nvidia_cuda_runtime_cu12-12.9.79-py3-none-win_amd64.whl',
@@ -174,9 +221,15 @@ async function checkDesktop(){
  }finally{await engine.dispose()}
 }
 async function setup(){
- if(flags.cuda&&flags['no-cuda']||flags['runtime-only']&&flags['model-only'])throw Error('安装选项有冲突。')
+ if(flags.cuda&&flags['no-cuda']||['runtime-only','model-only','coach-only'].filter(k=>flags[k]).length>1||
+   flags['coach-only']&&(flags.basic||flags.training))throw Error('安装选项有冲突。')
  await mkdir(cache,{recursive:true})
  if((await realpath(cache))!==join(await realpath(root),'.setup'))throw Error('安装缓存路径异常。')
+ if(flags['coach-only']){
+  await coach()
+  console.log('离线检索组件已就绪。请退出并重新启动托盘程序。')
+  return
+ }
  if(!flags['model-only'])await desktop()
  if(!flags['runtime-only'])await model()
  if(flags.training){
@@ -184,6 +237,7 @@ async function setup(){
   await asset('PCB-Qwen3-4B-LoRA.safetensors',join(work,'focus','epoch-1.safetensors'))
   await asset('tokenizer.json',join(work,'tokenizer.json'))
  }
+ if(!flags['model-only']&&!flags.basic)await coach()
  if(!flags['model-only']&&!flags['runtime-only'])await checkDesktop()
  if(flags['model-only'])console.log('模型已就绪。',join(root,'model',mf.file))
  else if(flags['runtime-only'])console.log('桌面运行库已就绪。')

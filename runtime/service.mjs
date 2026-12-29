@@ -3,12 +3,24 @@ import {createInterface} from 'node:readline'
 import {loadModel,PROFILE} from './infer.mjs'
 import {readSelection,sessions,question,notice,present} from './eda.mjs'
 import {summarize} from './board.mjs'
-import {explain,compose} from './advice.mjs'
+import {compose} from './advice.mjs'
+import {openAdvisor} from './assistant.mjs'
 const input=createInterface({input:process.stdin,terminal:false})
 const send=(event,data={})=>{if(!process.stdout.destroyed)process.stdout.write(JSON.stringify({event,...data})+'\n')}
-let initialized=null, model=null, active=null, closed=false, last=null, clearTimer, idleTimer
+let initialized=null, model=null, active=null, closed=false, last=null, clearTimer, idleTimer, advisor=null
+function getAdvisor(){
+ advisor??=openAdvisor(engine).catch(err=>{advisor=null;throw err})
+ return advisor
+}
+function releaseAdvisor(){
+ const old=advisor
+ advisor=null
+ return old?.then(a=>a.close()).catch(()=>{})
+}
 function unload(){
- if(active||!model)return
+ if(active)return
+ releaseAdvisor()
+ if(!model)return
  const previous=model
  model=null
  initialized=null
@@ -36,8 +48,7 @@ const stop=()=>{
  clearTimeout(clearTimer)
  last=null
  setTimeout(()=>process.exit(0),1800)
- if(model)model.dispose().finally(()=>process.exit(0))
- else process.exit(0)
+ Promise.allSettled([releaseAdvisor(),model?.dispose()]).finally(()=>process.exit(0))
 }
 input.on('close',stop)
 process.on('SIGTERM',stop)
@@ -58,10 +69,10 @@ async function query(id,signal){
  signal.throwIfAborted()
  const history=last?.key===m.mark?last.rows:[]
  if(!history.length)last=null
- send('phase',{message:'本机推理中'})
- const e=await engine()
+ const coach=await getAdvisor()
+ send('phase',{message:coach.mode==='rag'?'本地检索与推理中':'本机推理中'})
  signal.throwIfAborted()
- const res=await explain(e,{q:request.q,m,history,signal})
+ const res=await coach.ask({q:request.q,m,history,signal})
  signal.throwIfAborted()
  const check=summarize(await readSelection(id,request))
  signal.throwIfAborted()
@@ -101,4 +112,7 @@ input.on('line',line=>{
  try{const a=JSON.parse(line);if(['ask','cancel','reset','quit'].includes(a.op))dispatch(a).catch(()=>send('idle'))}catch{}
 })
 send('started')
+getAdvisor().then(a=>a.warmup?.()).catch(()=>{
+ if(!closed&&advisor)send('message',{message:'检索预热未完成，提问时会重新尝试。'})
+})
 engine().catch(()=>send('message',{message:'模型加载失败，请确认模型和运行库完整。'}))

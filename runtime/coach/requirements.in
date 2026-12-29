@@ -1,0 +1,5 @@
+# CPU wheels. Qwen continues to run with llama.cpp on the GPU.
+torch==2.16.0
+safetensors==0.8.0
+tokenizers==1.0.1
+numpy==2.3.5

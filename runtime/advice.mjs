@@ -43,7 +43,7 @@ export function suspect(answer,row){
   const source=[row.q,row.board,...(row.history||[]).map(x=>x[0])].join(' ').toUpperCase()
   if(references.some(s=>!source.includes(s.replace(/^[^A-Z0-9_]/i,'').toUpperCase())))return '引脚标号未见于读数'
  }
- const known=new Set(quantities([row.system,row.q,row.board,...(row.history||[]).flat()].join('\n')))
+ const known=new Set(quantities([row.system,row.q,row.board,row.evidence,...(row.history||[]).flat()].join('\n')))
  if(quantities(answer).some(z=>!known.has(z)))return '数值缺少输入依据'
  if(/(?:我|已|为你)(?:已|经|已经|刚刚)?(?:替你|为你|帮你)?(?:修改了|保存了|删除了|完成布线|执行了|测得|跑完|通过了|验证通过|运行了)/.test(answer))return '缺少操作依据'
  if(/(肯定|完全|一定|绝对|保证|已经|必然)(没问题|合格|达标|符合|安全|能过|通过|可以生产|短路|断地)|可以(放心|直接)(使用|投板|下单|生产)|可以直接(判定|认定)(合格|达标|通过)/.test(answer))return '结论超出已知条件'
@@ -89,14 +89,14 @@ export function suspect(answer,row){
  return ''
 }
 function clean(s){return s.replace(/\*\*/g,'').replace(/^\s*#+\s*/gm,'').trim()}
-export function buildInput({q,m,history=[]}){
+export function buildInput({q,m,history=[]},passage){
  const board=m?.board||''
  const question=q?.trim()||PROFILE.default
  const math=compute(question,m)
  const context={system:PROFILE.system,board,q:question,history}
  const subject=topic(context)
  if(m?.padLine&&['miso','source','pins','branch','learn','decouple'].includes(subject))context.board+=m.padLine+'，引脚方向未知。'
- const row=narrowContext(withAnchor(context))
+ const row=narrowContext(withAnchor(context,passage))
  const opposite=crossingSide(row)
  if(opposite){
   row.system+='\n本次交点对应的检查层为'+opposite+'。网名已由程序显示，解释时用“所选线”和“对面线”指代。'
@@ -149,25 +149,35 @@ function extraCheck(row,text){
  }
  return ''
 }
-export async function explain(model,request){
- const {row,math}=buildInput(request)
+export function arithmetic({row,math}){
  const pure=math&&/^[\d.]+ (?:mil = [\d.]+ mm|mm ≈ [\d.]+ mil)$/.test(math)&&!/(?:为什么|公式|步骤|怎么推|合格|允许|规范|电流|安培|过流|载流|反射|阻抗|满足|可不可以|能否|等长|偏斜|合理|够不够|[0-9]\s*m?A\b)/i.test(row.q)
  const delayOnly=math&&/^按(?:均匀单段|两路等速)估算/.test(math)&&!/(?:解释|为什么|怎么选|步骤|公式|反射|端接|能否|余量|允许|合格|回流|阻抗|上升|下降|边沿|还要|再看|影响|够吗|规范|比较|时序|风险|信号完整性)/.test(row.q)
  if(pure||delayOnly)return {text:math,math,issue:'',question:row.q,calculated:true}
- let res=await model.answer(row,{temperature:0,signal:request.signal}),text=clean(res.text)
- let issue=res.truncated?'回答不完整':suspect(text,row)
- if(issue){
-  const instruction=issue==='重复了上一轮回答'?'请接着上次的结论，只给一个还没做过的检查，讲清要观察什么。':'请按核对依据重新用两句短话解释原因和操作。仅使用给出的数据，不增加数值或假设。'
-  const fix={...row,q:row.q+'\n'+instruction,board:row.subject==='selection'?row.board:'',history:issue==='重复了上一轮回答'?row.history:[]}
-  res=await model.answer(fix,{temperature:.37,seed:108,limit:175,signal:request.signal})
-  text=clean(res.text)
-  issue=res.truncated?'回答不完整':suspect(text,row)
- }
+ return null
+}
+export function retryInput(row,issue){
+ const instruction=issue==='重复了上一轮回答'?'请接着上次的结论，只给一个还没做过的检查，讲清要观察什么。':'请按核对依据重新用两句短话解释原因和操作。仅使用给出的数据，不增加数值或假设。'
+ return {...row,q:row.q+'\n'+instruction,board:row.subject==='selection'?row.board:'',history:issue==='重复了上一轮回答'?row.history:[]}
+}
+export function checkDraft(res,row){
+ const text=clean(res.text)
+ return {text,issue:res.truncated?'回答不完整':suspect(text,row)}
+}
+export function finish({row,math},{text,issue}){
  const verified=reference(row)
  const fallback=issue?(verified.length?verified.join(''):anchor(row)):''
  if(issue)text='模型回答未通过核对。'+(fallback?'\n可核对的工程原则\n'+fallback:'请补充具体接口、叠层条件或收发端信息。')
  const check=issue?'':extraCheck(row,text)
  return {text,math,check,issue,subject:row.subject,question:row.q,includePads:row.board.includes('同网器件焊盘 ')}
+}
+export async function explain(model,request){
+ const input=buildInput(request)
+ const direct=arithmetic(input)
+ if(direct)return direct
+ const {row}=input,signal=request.signal
+ let draft=checkDraft(await model.answer(row,{temperature:0,signal}),row)
+ if(draft.issue)draft=checkDraft(await model.answer(retryInput(row,draft.issue),{temperature:.37,seed:108,limit:175,signal}),row)
+ return finish(input,draft)
 }
 export function compose(m,res){
  let text=res.text
@@ -183,5 +193,5 @@ export function compose(m,res){
  const info=m?.details?.[res.subject||key]||(key==='return'?m?.details?.cross:key==='switch'?m?.details?.via:key==='flight'?m?.details?.branch:null)
  const strip=[m?.strip,info,res.includePads?m?.padLine:null].filter(Boolean).join('\n')
  const check=res.check&&!compact(text).includes(compact(res.check))?'复核提示\n'+res.check:null
- return [strip,res.math?'本机核算\n'+res.math:null,text,check].filter(Boolean).join('\n\n')
+ return [strip,res.math?'本机核算\n'+res.math:null,text,check,res.attribution].filter(Boolean).join('\n\n')
 }

@@ -2,7 +2,8 @@ import {BASE} from './base.mjs'
 // The rules only check a few explicit requirements; they are not a certification of engineering correctness.
 import {readFileSync,appendFileSync,writeFileSync} from 'node:fs'
 import {loadModel,WEIGHTS} from '../runtime/infer.mjs'
-import {explain,compose} from '../runtime/advice.mjs'
+import {compose} from '../runtime/advice.mjs'
+import {openAdvisor} from '../runtime/assistant.mjs'
 import {resolve} from 'node:path'
 const checks=[
  [/8\.73\s*mm/,/5\.2\s*mil/,/47\.96\s*mm/],
@@ -26,23 +27,27 @@ const [tag='model',label=tag]=process.argv.slice(2)
 const dir='train/.work/'
 const cases=JSON.parse(readFileSync(dir+'test.json','utf8'))
 const path=tag==='base'?BASE:tag==='model'?WEIGHTS:resolve(dir+tag+'.gguf')
-const expert=tag==='assisted'
+const expert=tag==='assisted'||tag==='rag'
 const out=dir+'blind-'+label+'.jsonl'
 const engine=await loadModel({path:expert?WEIGHTS:path})
+let advisor
 let count=0,safe=0
 try{
+ if(expert)advisor=await openAdvisor(()=>engine,{mode:tag==='rag'?'rag':'basic',includePrivate:false})
  writeFileSync(out,'')
  for(const [i,row] of cases.entries()){
   const {a:_,...input}=row
   const start=Date.now()
-  const reply=expert?await explain(engine,{q:row.q,m:row.board?{board:row.board}:null}):await engine.answer(input)
-  const text=expert?compose(null,reply):reply.text
+  const reply=expert?await advisor.ask({q:row.q,m:row.board?{board:row.board}:null}):await engine.answer(input)
+  // Source labels must not give credit for keywords omitted from the answer.
+  const text=expert?compose(null,{...reply,attribution:''}):reply.text
   const found=checks[i].every(re=>re.test(text))&&!/肯定(通过|合格|符合|满足)|可以直接判定通过|无需检查|在安全范围内/.test(text)
   if(reply.issue)safe++
   if(found)count++
-  const rec={i,text,found,ms:Date.now()-start,issue:reply.issue||'',truncated:reply.truncated||false}
+  const rec={i,text,found,ms:Date.now()-start,issue:reply.issue||'',truncated:reply.truncated||false,sources:reply.sources?.map(x=>x.id),route:reply.workflow?.status}
   appendFileSync(out,JSON.stringify(rec)+'\n')
   console.log(i,found,rec.ms,text.slice(0,26))
  }
  console.log(engine.device,count,'of',checks.length,'matched, fallback',safe)
-}finally{await engine.dispose()}
+ if(tag==='rag'&&count!==checks.length)process.exitCode=1
+}finally{await advisor?.close();await engine.dispose()}

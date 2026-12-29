@@ -5,10 +5,11 @@ import {copyFileSync,constants,readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {resolve,basename} from 'node:path'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
-import {readSelection} from '../runtime/eda.mjs'
+import {readSelection,sessions} from '../runtime/eda.mjs'
 import {summarize} from '../runtime/board.mjs'
 import {loadModel} from '../runtime/infer.mjs'
-import {explain,compose} from '../runtime/advice.mjs'
+import {compose} from '../runtime/advice.mjs'
+import {openAdvisor} from '../runtime/assistant.mjs'
 const app=process.env.LCEDA_EXE||'D:/lceda-pro/lceda-pro.exe'
 const source=resolve(process.env.PCB_SAMPLE||'../pcb-coach/work/QuickStart.eprj2')
 const original='83ff1fe75592f6f4c65d686fb03fe167444160911f021087b133d4bc3a585291'
@@ -28,12 +29,18 @@ copyFileSync(source,project,constants.COPYFILE_EXCL)
 assert.equal(sha(project),original)
 const pre=new Set(cli('session','list').map(x=>x.sessionId))
 const hidden=!process.argv.includes('--visible')
+const checkMcp=process.argv.includes('--mcp')
+if(checkMcp){
+ assert.equal(hidden,false,'Use --visible for the MCP desktop selection test.')
+ assert.equal((await sessions()).length,0,'The MCP test requires no other visible projects.')
+}
 const session=cli('open','--path',project,...(hidden?['--headless']:[]))
 assert.ok(session?.sessionId&&session.headless===hidden&&norm(session.path)===norm(project)&&!pre.has(session.sessionId))
 const id=session.sessionId
 console.log("Opened QA sample",base,hidden?"headless":"visible")
 const run=code=>cli('invoke','--session',id,'--timeout','90000','--code',code,'--args',JSON.stringify({project,base}))
-let engine
+let engine,advisor
+const rag=process.argv.includes('--rag')
 try{
  const r=run(`
   const {project,base}=__CLI__.args;
@@ -72,15 +79,31 @@ try{
  assert.match(m.strip,/19\.44 mm/)
  assert.match(m.strip,/51\.355 mm/)
  assert.ok(input.pads?.length&&m.padLine)
+ if(checkMcp){
+  assert.deepEqual((await sessions()).map(s=>s.id),[id])
+  const {openTools}=await import('../runtime/coach/tools.mjs')
+  const tools=await openTools({allowEda:true})
+  try{
+   const snapshot=await tools.invoke('pcb_selection',{})
+   assert.equal(snapshot.summary,m.strip)
+   assert.deepEqual(snapshot.widthsMil,m.widths)
+   assert.equal(snapshot.selectedMM,m.selected)
+   assert.equal(snapshot.netMM,m.total)
+   assert.equal(snapshot.key,undefined)
+   console.log('MCP read-only selection matches the editor')
+  }finally{await tools.close()}
+ }
  assert.equal(summarize(await readSelection(id,m)).mark,m.mark)
  await assert.rejects(readSelection(id,{key:m.key,pick:'moved selection'}),e=>e?.reason==='changed')
  if(!process.argv.includes('--read-only')){
   engine=await loadModel()
+  advisor=await openAdvisor(()=>engine,{mode:rag?'rag':'basic',includePrivate:false})
   const history=[]
   for(const q of ['这条线能带 2 A 吗？','把这个线宽换成毫米。','有哪些同网焊盘？如何查清它们的作用？']){
-   const a=await explain(engine,{m,q,history})
-   const text=compose(m,a)
-   console.log(q,'\n',text)
+   const a=await advisor.ask({m,q,history})
+   const text=compose(m,{...a,attribution:''})
+   console.log(q,'\n',compose(m,a))
+   if(rag&&history.length===0)assert.equal(a.sources[0]?.id,'current')
    assert.equal(summarize(await readSelection(id,m)).mark,m.mark)
    if(history.length===0){assert.match(text,/铜厚|截面/);assert.match(text,/温升|散热/)}
    if(history.length===1)assert.match(text,/0\.635 mm/)
@@ -124,9 +147,10 @@ try{
   if(sample.layers===2)assert.equal(line.crosses,1)
   if(engine){
    for(const q of ['这对差分线长度差多少？用不用加蛇形线？','单看这里的线宽能判断差分阻抗合格吗？',...(sample.layers===2?['底层那根线从下面穿过，会切断回流吗？']:[])]){
-    const a=await explain(engine,{m:line,q})
-    const answer=compose(line,a)
-    console.log(q,'\n',answer)
+    const a=await advisor.ask({m:line,q})
+    const answer=compose(line,{...a,attribution:''})
+    console.log(q,'\n',compose(line,a))
+    if(rag)assert.equal(a.sources[0]?.id,q.includes('回流')?'cross':q.includes('蛇形')?'pair':'impedance')
     assert.equal(a.issue,'')
     if(q.includes('蛇形')){assert.match(answer,/0\.381 mm，所选网较短/);assert.match(answer,/偏斜|时序/)}
     if(q.includes('阻抗'))assert.match(answer,/叠层|参考面|介电/)
@@ -137,7 +161,7 @@ try{
  }
  console.log('passed',basename(project))
 }finally{
- try{await engine?.dispose()}finally{
+ try{await advisor?.close();await engine?.dispose()}finally{
   const x=cli('session','list').find(s=>s.sessionId===id)
   if(x&&x.headless===hidden&&norm(x.path)===norm(project)&&!pre.has(id))cli('session','close','--session',id,'--destroy')
   assert.ok(!cli('session','list').some(s=>s.sessionId===id&&s.status==='alive'))
